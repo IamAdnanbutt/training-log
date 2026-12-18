@@ -219,7 +219,9 @@ main.enter>*{ animation:rise var(--dur-long) var(--ease) backwards; } main.enter
 .big{ font-size:80px; line-height:1; letter-spacing:-.045em; }
 
 /* measurements and the usual week */
-.sizes{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:var(--space-md) var(--space-sm); } .sizes>div>*{ display:block; } .sizes b{ font-size:var(--text-fig); line-height:1.15; } .sizes small{ font-size:var(--text-sm); font-weight:400; color:var(--color-muted); letter-spacing:0; }
+.mus li+li{ margin-top:var(--space-md); } .mus .bar{ margin:var(--space-2xs) 0 0; } .mus b{ font-weight:600; }
+.ref{ display:inline-flex; align-items:center; text-decoration:none; }
+.trend{ display:grid; justify-items:end; gap:var(--space-3xs); flex:none; }
 .usual{ display:grid; grid-template-columns:44px minmax(0,1fr) minmax(0,1fr); gap:var(--space-xs); align-items:center; } .usual~.seg{ margin-bottom:var(--space-md); } .usual+.lb{ margin-top:var(--space-md); } #w-home button{ min-width:0; padding:0; } #w-home [aria-pressed="true"]{ background:var(--color-accent); color:var(--color-accent-ink); box-shadow:none; } .usual .field{ height:46px; padding:0 var(--space-2xs); text-align:center; }
 details summary{ cursor:pointer; display:flex; align-items:center; } details[open] summary{ margin-bottom:var(--space-xs); }
 
@@ -245,7 +247,7 @@ input[type=time]::-webkit-date-and-time-value{ text-align:center; }
   .cols{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:20px; align-items:start; } .cols>*{ margin-top:0 !important; } .cols.even{ align-items:stretch; } .cols.after{ margin-top:20px; } .cols.sec{ margin-top:var(--space-2xl); }
   .cols.one{ display:block; } .cols.one .hero .pic{ max-height:440px; aspect-ratio:21/9; -webkit-mask-image:linear-gradient(90deg,transparent,var(--color-sheet) 14%,var(--color-sheet) 86%,transparent),linear-gradient(transparent,var(--color-sheet) 34%,var(--color-sheet) 78%,transparent); mask-image:linear-gradient(90deg,transparent,var(--color-sheet) 14%,var(--color-sheet) 86%,transparent),linear-gradient(transparent,var(--color-sheet) 34%,var(--color-sheet) 78%,transparent); -webkit-mask-composite:source-in; mask-composite:intersect; } [data-look="dark"] .hero{ margin-inline:0; } .hero h1{ font-size:96px; } .hero .in{ padding-top:var(--space-2xl); } .lead{ font-size:28px; }
   .week{ max-width:620px; margin-inline:auto; } .head:not(.page){ max-width:620px; margin-inline:auto; }
-  .tiles.gap{ margin-top:0; } #shade{ align-items:center; } #sheet{ border-radius:28px; } @keyframes up{ from{ transform:translateY(24px); opacity:0 } }
+  .tiles.gap{ margin-top:20px; } #shade{ align-items:center; } #sheet{ border-radius:28px; } @keyframes up{ from{ transform:translateY(24px); opacity:0 } }
 }
 @media (max-width:379px){ :root{ --text-fig:30px; --gap:8px; } .stp input{ font-size:44px; } .tools{ gap:var(--space-2xs); } .card{ padding-inline:var(--space-md); } #entry .two{ gap:var(--space-sm); } .big{ font-size:68px; } .btn{ padding-inline:var(--space-sm); } }
 /* a short phone gets the pad on one line */
@@ -292,7 +294,8 @@ input[type=time]::-webkit-date-and-time-value{ text-align:center; }
      grow the glutes about equally; squats grow the thighs more, so both are in.
    - Pulldowns, rows and side raises build the top half of the shape.
    - Upper B is the shortest. It goes on the tightest day, and it's the one to
-     skip in a three-session week.
+     skip in a three-session week: without it every muscle still gets at least
+     4 sets, which is about the least that builds any.
    - Lift ids are the ones used since July, so every old set still counts.   */
 const PROGRAM = {
   lowerA: { label:"Glutes", sub:"Hip thrust, hamstrings, split squats", ex:[
@@ -305,9 +308,9 @@ const PROGRAM = {
   ]},
   upperA: { label:"Upper A", sub:"Back, chest, arms", ex:[
     {id:"lpd",  n:"Lat Pulldown",               s:4, lo:8,  hi:12, rest:90},
-    {id:"bp",   n:"DB Bench or Machine Press",  s:3, lo:8,  hi:12, rest:90},
+    {id:"bp",   n:"DB Bench or Machine Press",  s:4, lo:8,  hi:12, rest:90},
     {id:"row",  n:"Seated Cable Row",           s:3, lo:8,  hi:12, rest:90},
-    {id:"lat",  n:"DB Lateral Raise",           s:3, lo:12, hi:20, rest:60},
+    {id:"lat",  n:"DB Lateral Raise",           s:4, lo:12, hi:20, rest:60},
     {id:"fp",   n:"Face Pull",                  s:2, lo:15, hi:20, rest:60},
     {id:"cur",  n:"Bicep Curl",                 s:2, lo:10, hi:15, rest:60},
     {id:"tri",  n:"Triceps Pushdown",           s:2, lo:10, hi:15, rest:60}
@@ -589,6 +592,33 @@ const POSTURE = [
   ["Chin tucks","10, hold 5 sec","Slide your head straight back, like making a double chin. Good after hours at a screen."],
   ["Band pull-aparts","2 × 15","Arms straight at chest height. Pull the band to your chest and squeeze your shoulder blades."]
 ];
+/* Which muscles a lift counts for: 1 where the muscle does the main work, half
+   where it helps. That is the count that best predicts growth in the research
+   (Pelland and others, 35 studies). Matched by name, first hit wins, so
+   stand-ins and the old plan count too. Core and calf work isn't tallied. */
+const MUSCLES = [["glutes","Glutes"],["thighs","Thighs"],["hams","Hamstrings"],["back","Back"],["side","Side shoulders"],["chest","Chest"],["biceps","Biceps"],["triceps","Triceps"]];
+const LEAST = 4;                                          // weekly sets below which growth is hard to detect
+const WORKS = [
+  [/calf|pallof|rotation|carry|kneeling/, {}],
+  [/single-arm cable kickback|pushdown|overhead cable|skullcrusher/, { triceps:1 }],
+  [/close-grip|\bdip\b/, { triceps:1, chest:.5 }],
+  [/leg curl|single-leg curl|nordic/, { hams:1 }],
+  [/glute-ham|rdl|romanian/, { hams:1, glutes:.5 }],
+  [/back extension|pull-through|swing|reverse hyper/, { glutes:1, hams:.5 }],
+  [/hip thrust|glute drive|bridge|frog pump|kickback|abduction/, { glutes:1 }],
+  [/leg press|single-leg press|hack squat|sled/, { thighs:1, glutes:.5 }],
+  [/squat|lunge|step-up|step-down/, { thighs:1, glutes:1 }],
+  [/lateral raise|cable raise|upright row/, { side:1 }],
+  [/rear|face pull|reverse pec|pull-apart/, { back:.5 }],
+  [/bench|chest press|incline press|push-up/, { chest:1, triceps:.5 }],
+  [/pec deck/, { chest:1 }],
+  [/shoulder press|arnold|smith machine press/, { side:.5, triceps:.5 }],
+  [/landmine press/, { side:.5, chest:.5, triceps:.5 }],
+  [/pullover|straight-arm/, { back:1 }],
+  [/pulldown|pull-up|\brow\b/, { back:1, biceps:.5 }],
+  [/curl/, { biceps:1 }]
+];
+const works = n => { const t = n.toLowerCase(), hit = WORKS.find(w => w[0].test(t)); return hit ? hit[1] : {}; };
 const isLegs = k => /^(lower|d1|d3|d4)/.test(k);
 
 /* one or two things to think about per lift */
@@ -824,11 +854,6 @@ function convert(v, from, to){
   const n = Number(v);
   if (!isFinite(n) || from === to) return n;
   return from === "lb" ? n * KG_PER_LB : n / KG_PER_LB;
-}
-function convTape(v, from, to){
-  const n = Number(v);
-  if (!isFinite(n) || from === to) return n;
-  return from === "in" ? n * CM_PER_IN : n / CM_PER_IN;
 }
 /* round to something that exists on a real plate or stack */
 function tidy(v, u){
@@ -1203,14 +1228,19 @@ function lastText(id){
 }
 
 /* ══════════════════════════ numbers ══════════════════════════ */
-function volumeKg(sess){
-  let v = 0;
-  Object.values(sess.log||{}).forEach(sets => (sets||[]).forEach(x => {
-    if (x && x.m !== "as" && x.w && x.r && x.ok !== false) v += convert(x.w, setUnit(x), "kg") * Number(x.r);
-  }));
-  return v;
+/* hard sets per muscle: lifts is a list of [name, sets] */
+function tally(lifts){
+  const t = {}; MUSCLES.forEach(([k]) => t[k] = 0);
+  lifts.forEach(([n, c]) => { const w = works(n); for (const k in w) t[k] += c * w[k]; });
+  return t;
 }
-const fmtVol = kg => Math.round(S.prefs.unit === "lb" ? convert(kg,"kg","lb") : kg).toLocaleString("en-CA");
+const setsDone = list => tally(list.flatMap(s => Object.entries(s.log || {}).map(([id, l]) => [nameOf(id), worked(l).length])));
+/* swaps that stay until she changes them back; saved by name since July */
+function standing(key){
+  const subs = {}; SESSIONS[key].ex.forEach(e => { const n = (S.prefs.subs || {})[e.id], id = n && idOf(n); if (id && swaps(e.id).includes(id) && !SESSIONS[key].ex.some(q => q.id === id)) subs[e.id] = id; });
+  return subs;
+}
+const setsPlanned = keys => tally((keys || ROTATION).flatMap(k => { const sub = standing(k); return PROGRAM[k].ex.map(e => [nameOf(sub[e.id] || e.id), e.s]); }));
 /* Epley estimate of a one-rep max, in kg */
 const e1 = (w, r) => r === 1 ? w : w * (1 + r/30);
 function score(id, x){
@@ -1233,6 +1263,24 @@ function bestOf(f, list){
   return best && Object.assign(best, { n });
 }
 /* records set in one session against everything before it */
+/* A month of change in a lift, as a share of its best set then: the last two
+   weeks against three to seven weeks ago. More weight and more reps both count,
+   since both grow muscle about equally. null until there is enough to compare. */
+function trendOf(f){
+  const ago = n => { const d = atNoon(today()); d.setDate(d.getDate() - n); return dayKey(d); }, top = (a, b) => { const r = bestOf(f, liveSessions().filter(s => s.date > ago(a) && s.date <= ago(b))); return r && r.v; };
+  const now = top(14, 0), was = top(49, 20);
+  return !now || !was || (now < 1) !== (was < 1) ? null : now/was - 1;
+}
+const pct = v => (v >= .01 ? "+" : v <= -.01 ? "−" : "") + Math.round(Math.abs(v)*100) + "%";
+/* how many lifts in a session beat the time before, out of those with one */
+function beaten(rec){
+  const before = liveSessions().filter(s => s.id !== rec.id && s.date <= rec.date); let up = 0, of = 0;
+  Object.keys(rec.log).forEach(id => {
+    const f = fam(id), has = s => Object.entries(s.log || {}).some(([i, l]) => fam(i) === f && worked(l).length), p = before.filter(has).pop(); if (!p || !has(rec)) return;
+    of++; if (bestOf(f, [rec]).v > bestOf(f, [p]).v * 1.001) up++;
+  });
+  return { up, of };
+}
 function recordsIn(rec){
   const before = liveSessions().filter(s => s.id !== rec.id && s.date <= rec.date);
   const out = [];
@@ -1358,7 +1406,7 @@ function painSheet(n){
 }
 function planSheet(){
   const rule = (a, b) => `<div class="rule"><h3>${a}</h3><p>${b}</p></div>`;
-  sheet(sheetHead("How this plan works") + rule("Which day gets what","Glutes and Legs go on the days with the most room, three or four days apart. Upper B is the shortest, so it gets the tightest day. Three sessions is a full week: if something has to go, skip Upper B. Miss Glutes and it comes back early the next week.")
+  sheet(sheetHead("How this plan works") + rule("Which day gets what","Glutes and Legs go on the days with the most room, three or four days apart. Upper B is the shortest, so it gets the tightest day. Three sessions is a full week: if something has to go, skip Upper B, and every muscle still gets at least 4 sets. Miss Glutes and it comes back early the next week.")
     + rule("Glutes, three times","Hard on Glutes day and Legs day, then a few light kickbacks at the end of Upper B. The gaps are what let you go hard again.")
     + rule("The shape","Waist shape is largely set by your ribs and hips, and ab work doesn't burn fat from one spot. What training can change is what's above and below it: glutes, thighs, upper back and the sides of your shoulders.")
     + rule("How hard","On the big lifts, stop with 1–2 good reps left. On the small ones, take the last set close to your limit.")
@@ -1368,7 +1416,7 @@ function planSheet(){
     + rule("On a rough day","Do the first three lifts and go home. It counts.")
     + rule("Walking","150 minutes a week, split any way you like. It's for your heart, energy and blood sugar, and it won't cost you muscle.")
     + rule("If your periods change","Periods that get irregular or stop are a reason to see a doctor, not to train harder or eat less.")
-    + rule("Give it time","Strength moves in weeks. Shape takes months, so measure once a month and don't change the lifts for eight weeks unless something hurts."));
+    + rule("Give it time","Strength moves in weeks. Shape takes months, so keep the same lifts for at least eight weeks unless something hurts. The percentages in Progress show it's working before a mirror does."));
 }
 
 function session(key, o){
@@ -1393,7 +1441,7 @@ function doneCard(s){
   const pr = recordsIn(s).length, n = countSets(s);
   return `<div data-type="${typeOf(s.key)}"><div class="hero night"><div class="in"><h1>${SESSIONS[s.key].label}</h1><p class="lead">Done${s.date === today() ? " today" : " " + niceDay(s.date)}</p>
     <button class="btn" data-act="sess" data-val="${esc(s.id)}">See every set</button></div>${pic(SESSIONS[s.key].ex[0].id)}</div>
-    <div class="facts many"><div><b class="num">${fmtVol(volumeKg(s))}</b><span>${S.prefs.unit} lifted</span></div><div><b class="num">${n}</b><span>sets</span></div>${s.dur ? `<div><b class="num">${s.dur}</b><span>min</span></div>` : ""}${pr ? `<div><b class="num">${pr}</b><span>${pr === 1 ? "record" : "records"}</span></div>` : ""}</div></div>`;
+    <div class="facts many"><div><b class="num">${n}</b><span>sets</span></div>${s.dur ? `<div><b class="num">${s.dur}</b><span>min</span></div>` : ""}${pr ? `<div><b class="num">${pr}</b><span>${pr === 1 ? "record" : "records"}</span></div>` : ""}</div></div>`;
 }
 const countSets = s => Object.values(s.log).reduce((a,l) => a + (l||[]).filter(x => x && x.r).length, 0);
 
@@ -1560,7 +1608,7 @@ function ask(title, text, yes, no, warn){
 function sessionSheet(s){
   const rec = new Set(recordsIn(s).map(r => r.f));
   let h = sheetHead(SESSIONS[s.key].label) + `<div class="row mb-sm"><label class="sm dim" for="sdate">Date</label><input class="field grow" type="date" id="sdate" max="${today()}" value="${s.date}" data-chact="sdate" data-val="${esc(s.id)}"></div>
-    <p class="dim tn mb-md">${fmtVol(volumeKg(s))} ${S.prefs.unit} lifted, ${plural(countSets(s), "set")}${s.dur ? ", " + s.dur + " min" : ""}</p><div class="card"><ul class="list">`;
+    <p class="dim tn mb-md">${plural(countSets(s), "set")}${s.dur ? ", " + s.dur + " min" : ""}</p><div class="card"><ul class="list">`;
   Object.entries(s.log).forEach(([id, sets]) => {
     const u = unitFor(id), l = (sets||[]).filter(x => x && x.r);
     h += `<li><div class="lrow">${thumb(id)}<span class="grow"><h3>${esc(nameOf(id))} ${rec.has(fam(id)) ? `<span class="tag pr">Record</span>` : ""}</h3>
@@ -1635,33 +1683,41 @@ function spark(pts){
 }
 
 /* ══════════════════════════ progress ══════════════════════════ */
+/* sets per muscle, this week or as a four-week average, against the plan */
+function muscleCard(by, weeks, full){
+  const avg = UI.sets === "avg" && full.length, goal = setsPlanned(), one = v => String(Math.round(v*2)/2), got = setsDone(avg ? full.flatMap(w => by[w] || []) : by[weeks[9]] || []);
+  return `<div class="card gap">${H("Sets per muscle", "Done against the plan.")}${full.length ? `<div class="mt-md">${segs("sets", avg ? "avg" : "now", [["now","This week"],["avg", full.length === 1 ? "Last week" : full.length + "-week average"]])}</div>` : ""}
+    <ul class="mus mt-md">${MUSCLES.map(([k, n]) => { const v = got[k] / (avg ? full.length : 1), g = goal[k]; return `<li><div class="row base"><h3 class="grow">${n}</h3><span class="tn"><b>${one(v)}</b> <span class="dim">of ${one(g)}</span></span></div><div class="bar" aria-hidden="true"><u style="width:${g ? Math.min(100, v/g*100) : 0}%"></u>${g > LEAST * 1.2 ? `<s style="left:${LEAST/g*100}%"></s>` : ""}</div></li>`; }).join("")}</ul>
+    <p class="sm dim mt-sm">The line marks ${LEAST} sets a week, about the least that builds muscle. 5 to 10 gives the most for your effort. Past that still helps, but less each time, so glutes get the most on purpose. A muscle that only helps in a lift gets half a set.</p>
+    <a class="txt ref" href="https://sportrxiv.org/index.php/server/preprint/view/460" target="_blank" rel="noopener">The research ›</a></div>`;
+}
 function renderProgress(){
-  const sess = liveSessions(), u = S.prefs.unit;
+  const sess = liveSessions();
   if (!sess.length){ $("view").innerHTML = head("Progress") + `<div class="card quiet"><h2>Nothing logged yet</h2><p class="dim mt-xs">Finish one session and your records, weekly count and lift history start here.</p></div>`; return; }
   const weeks = []; for (let i = 9; i >= 0; i--){ const d = atNoon(weekStart(today())); d.setDate(d.getDate() - i*7); weeks.push(dayKey(d)); }
   const by = {}; sess.forEach(s => { const w = weekStart(s.date); (by[w] = by[w] || []).push(s); });
   const full = weeks.slice(-5,-1).filter(w => w >= weekStart(sess[0].date)), avg = full.length ? full.reduce((a,w) => a + (by[w]||[]).length, 0) / full.length : null;
-  const timed = sess.filter(s => s.dur), mins2 = timed.reduce((a,s) => a + s.dur, 0), vol = sess.reduce((a,s) => a + volumeKg(s), 0);
+  const timed = sess.filter(s => s.dur), mins2 = timed.reduce((a,s) => a + s.dur, 0);
   const tall = Math.max(4, ...weeks.map(w => (by[w]||[]).length));
-  const bigVol = n => n >= 1e6 ? (n/1e6).toFixed(2) + "M" : n >= 1e5 ? Math.round(n/1e3) + "k" : Math.round(n).toLocaleString("en-CA");
 
-  let h = head("Progress") + `<div class="cols even"><div class="card">${H("Sessions each week", avg === null ? "The plan is four." : "Averaging " + round1(avg) + " over the last " + plural(full.length, "full week") + ". The plan is four.")}
+  let h = head("Progress") + `<div class="cols even"><div><div class="card">${H("Sessions each week", avg === null ? "The plan is four." : "Averaging " + round1(avg) + " over the last " + plural(full.length, "full week") + ". The plan is four.")}
     <div class="weeks mt-lg" role="img" aria-label="${weeks.map(w => niceDay(w).slice(4) + ": " + (by[w]||[]).length).join(", ")}">`;
   weeks.forEach(w => h += `<div>${(by[w]||[]).map(s => `<i class="${typeOf(s.key)}" style="height:${Math.floor(165/tall)-3}px" title="${SESSIONS[s.key].label}, ${niceDay(s.date)}"></i>`).join("") || `<i class="none"></i>`}</div>`);
   h += `</div><div class="wlab tn">${weeks.map((w,i) => `<span>${i % 3 === 0 ? niceDay(w).slice(4) : ""}</span>`).join("")}</div>
     <div class="key"><span><i class="mark upper dot"></i>Upper</span><span><i class="mark lower dot"></i>Lower</span><span class="end tn">${activeMins(cardio().filter(x => x.date >= weekStart(today())))} min walking this week</span></div></div>
-    <div class="tiles gap"><div><b class="num">${sess.length}</b><span>sessions</span></div><div><b class="num">${bigVol(u === "lb" ? convert(vol,"kg","lb") : vol)}</b><span>${u} lifted</span></div>
-    <div><b class="num">${sess.reduce((a,s) => a + countSets(s), 0).toLocaleString("en-CA")}</b><span>sets</span></div><div><b class="num">${timed.length ? Math.round(mins2/timed.length) + " min" : "–"}</b><span>${timed.length ? "average session" : "session time starts counting now"}</span></div></div></div>`;
+    <div class="tiles gap"><div><b class="num">${sess.length}</b><span>sessions</span></div><div><b class="num">${timed.length ? Math.round(mins2/timed.length) + " min" : "–"}</b><span>${timed.length ? "average session" : "session time starts counting now"}</span></div></div></div>${muscleCard(by, weeks, full)}</div>`;
 
-  h += `<div class="cols sec"><section class="sec"><h2>Records.</h2><div class="card"><ul class="list">`;
-  const fs = [...new Set(sess.flatMap(s => Object.keys(s.log)).map(fam))].map(f => ({ f, b:bestOf(f, sess) })).filter(x => x.b).sort((a,b) => b.b.date.localeCompare(a.b.date));
-  (UI.more ? fs : fs.slice(0,8)).forEach(({ f, b }) => { const m = metric(f), un = unitFor(f);
-    h += `<li><button data-act="lift" data-val="${f}">${thumb(f)}<span class="grow"><h3>${esc(nameOf(f))}</h3><span class="sm dim tn">${esc(setText(b.x, un))}${m.est && b.x.w ? ", est. max " + Math.round(m.val(b.x)) : ""}</span></span>${spark(seriesOf(f))}</button></li>`; });
-  h += `</ul>${fs.length > 8 ? `<button class="txt" data-act="more">${UI.more ? "Show fewer" : "Show all " + fs.length}</button>` : ""}</div><p class="sm dim mt-xs">Estimated max uses the Epley formula. It's a trend line, not a number to attempt.</p></section>`;
+  const fs = [...new Set(sess.flatMap(s => Object.keys(s.log)).map(fam))].map(f => ({ f, b:bestOf(f, sess), t:trendOf(f) })).filter(x => x.b).sort((a,b) => b.b.date.localeCompare(a.b.date));
+  const known = fs.filter(x => x.t !== null), up = known.filter(x => x.t >= .01).length, flat = known.filter(x => x.t < .01);
+  h += `<div class="cols sec"><section class="sec">${H("Strength", known.length ? up + " of " + plural(known.length, "lift") + " up on a month ago." : "Three weeks of logging shows what's moving.")}<div class="card mt-sm"><ul class="list">`;
+  (UI.more ? fs : fs.slice(0,8)).forEach(({ f, b, t }) => { const m = metric(f), un = unitFor(f);
+    h += `<li><button data-act="lift" data-val="${f}">${thumb(f)}<span class="grow"><h3>${esc(nameOf(f))}</h3><span class="sm dim tn">Best ${esc(setText(b.x, un))}${m.est && b.x.w ? ", <span class='nb'>est. max " + Math.round(m.val(b.x)) + "</span>" : ""}</span></span><span class="trend">${spark(seriesOf(f))}${t === null ? "" : `<span class="sm tn">${pct(t)}</span>`}</span></button></li>`; });
+  h += `</ul>${fs.length > 8 ? `<button class="txt" data-act="more">${UI.more ? "Show fewer" : "Show all " + fs.length}</button>` : ""}</div>
+    <p class="sm dim mt-xs">${flat.length ? "Not moving: " + flat.slice(0,3).map(x => esc(nameOf(x.f))).join(", ") + (flat.length > 3 ? " and " + (flat.length - 3) + " more" : "") + ". " : ""}The percentage is your best set from the last two weeks against a month ago. More weight or more reps both count.</p></section>`;
 
   h += `<section class="sec"><h2>History.</h2><div class="card"><ul class="list">`;
   sess.slice().reverse().slice(0, UI.allh ? 999 : 12).forEach(s => { const pr = recordsIn(s).length;
-    h += `<li><button data-act="sess" data-val="${esc(s.id)}">${mark(s.key,"dot")}<span class="grow"><h3>${SESSIONS[s.key].label}</h3><span class="sm dim tn">${niceDay(s.date)}, ${fmtVol(volumeKg(s))} ${u}</span></span>${pr ? `<span class="tag">${plural(pr,"record")}</span>` : ""}</button></li>`; });
+    h += `<li><button data-act="sess" data-val="${esc(s.id)}">${mark(s.key,"dot")}<span class="grow"><h3>${SESSIONS[s.key].label}</h3><span class="sm dim tn">${niceDay(s.date)}, ${plural(countSets(s), "set")}</span></span>${pr ? `<span class="tag">${plural(pr,"record")}</span>` : ""}</button></li>`; });
   h += `</ul>${sess.length > 12 && !UI.allh ? `<button class="txt" data-act="allh">Show all ${sess.length}</button>` : ""}</div></section></div>`;
   $("view").innerHTML = h;
 }
@@ -1714,27 +1770,13 @@ function pasteSheet(){
 }
 
 /* ══════════════════════════ you ══════════════════════════ */
-/* Tape first, scale last: this plan is meant to change shape more than weight */
-const MEASURES = [["hip","Hips","widest point"],["waist","Waist","smallest point"],["thigh","Thigh","widest point"],["wt","Weight",""]];
-const inNow = (m, k) => { const v = Number(m[k]); return !v ? 0 : k === "wt" ? convert(v, m.wu === "lb" ? "lb" : "kg", S.prefs.unit) : convTape(v, m.tu === "cm" ? "cm" : "in", S.prefs.tape); };
-const r1 = v => String(Math.round(v*10)/10);
 function renderYou(){
-  const unit = k => k === "wt" ? S.prefs.unit : S.prefs.tape, have = k => S.body.filter(m => inNow(m, k)).map(m => ({ k:m.date, v:inNow(m, k) }));
-  const shown = MEASURES.filter(([k]) => have(k).length), pick = have(UI.metric).length > 1 ? UI.metric : (MEASURES.find(([k]) => have(k).length > 1) || [])[0];
-  let h = head("You") + `<div class="cols"><div><div class="card">${H("Measurements", "Once a month, same time of day.")}`;
-  if (shown.length) h += `<div class="sizes mt-md">${shown.map(([k, n]) => { const l = have(k), d = l[l.length-1].v - l[0].v; return `<div><span class="dim sm">${n}</span><b class="num">${r1(l[l.length-1].v)}<small> ${unit(k)}</small></b><span class="sm dim tn">${l.length < 2 ? "first one" : Math.abs(d) < .05 ? "no change" : (d > 0 ? "+" : "−") + r1(Math.abs(d)) + " since " + niceDay(l[0].k).slice(4)}</span></div>`; }).join("")}</div>`;
-  if (pick) h += `<div class="seg mt-md">${MEASURES.filter(([k]) => have(k).length > 1).map(([k, n]) => `<button data-act="metric" data-val="${k}" aria-pressed="${k === pick}">${n}</button>`).join("")}</div><div class="chart" id="wchart"></div>`;
-  h += `<div class="two">${MEASURES.map(([k, n, at]) => `<div><label class="lb" for="b-${k}">${n}, ${unit(k)}</label><input class="field num" id="b-${k}" inputmode="decimal" autocomplete="off" aria-describedby="b-how" value="${esc(UI.m[k] || "")}" data-inact="meas" data-k="${k}"></div>`).join("")}</div>
-    <p class="sm dim mb-md" id="b-how">Hips and thigh at the widest point, waist at the smallest. Fill in what you have. Weight is optional.</p><button class="btn go" data-act="savebody">Save today's numbers</button></div>`;
-  if (S.body.length) h += `<div class="card flush gap">${S.body.slice().reverse().slice(0,6).map(m => `<div class="goal"><h3>${niceDay(m.date)}</h3><p class="sm dim tn">${MEASURES.filter(([k]) => inNow(m, k)).map(([k, n], i, l) => `<span class="nb">${n} ${r1(inNow(m, k))} ${unit(k)}${i < l.length - 1 ? "," : ""}</span>`).join(" ")}</p></div>`).join("")}</div>`;
-  h += `</div><div class="gap"><div class="card"><h2 class="mb-sm">Look.</h2>${segs("look", S.prefs.look, [["dark","Dark"],["light","Light"]])}
-    <div class="mt-lg mb-sm">${H("Weights", "Any lift can still use its own.")}</div>${segs("unit", S.prefs.unit, [["kg","kg"],["lb","lb"]])}
-    <h2 class="mt-lg mb-sm">Tape.</h2>${segs("tape", S.prefs.tape, [["in","Inches"],["cm","Centimetres"]])}</div>
-    <div class="card"><div class="mb-md">${H("Your gym", "Swaps only show what it has.")}</div><button class="btn" data-act="gear">Choose equipment</button></div>${syncCard()}
-    <div class="card" id="backup"><div class="mb-md">${H("Backup", "A file with every session and measurement.")}</div><div class="row"><button class="btn" data-act="export">Download</button><button class="btn" data-act="importopen">Restore</button></div><input type="file" id="impfile" accept="application/json,.json" hidden></div></div></div>`;
+  let h = head("You") + `<div class="cols even"><div><div class="card"><h2 class="mb-sm">Look.</h2>${segs("look", S.prefs.look, [["dark","Dark"],["light","Light"]])}
+    <div class="mt-lg mb-sm">${H("Weights", "Any lift can still use its own.")}</div>${segs("unit", S.prefs.unit, [["kg","kg"],["lb","lb"]])}</div>
+    <div class="card gap"><div class="mb-md">${H("Your gym", "Swaps only show what it has.")}</div><button class="btn" data-act="gear">Choose equipment</button></div></div>
+    <div class="gap">${syncCard()}<div class="card gap" id="backup"><div class="mb-md">${H("Backup", "A file with every session.")}</div><div class="row"><button class="btn" data-act="export">Download</button><button class="btn" data-act="importopen">Restore</button></div><input type="file" id="impfile" accept="application/json,.json" hidden></div></div></div>`;
   $("view").innerHTML = h;
   $("impfile").onchange = doImport;
-  if (pick) lineChart($("wchart"), have(pick).slice(-18), v => r1(v) + " " + unit(pick));
 }
 function gearSheet(){
   sheet(sheetHead("Your gym") + `<ul class="ticks">${GEAR.map(g => `<li><button data-act="geartog" data-val="${g.k}" aria-pressed="${!S.prefs.gearOff.includes(g.k)}"><span class="tick">${S.prefs.gearOff.includes(g.k) ? "" : I.ok}</span><span class="grow"><h3>${g.label}</h3></span></button></li>`).join("")}</ul>`);
@@ -1771,7 +1813,7 @@ const draftSets = ok => S.draft ? Object.values(S.draft.log).reduce((a,l) => a +
 async function begin(key, day){
   if (S.draft && draftSets() && !await ask("Drop the open workout?", plural(draftSets(),"set") + " of " + SESSIONS[S.draft.key].label + " will be thrown away.", "Drop it and start " + SESSIONS[key].label, "Keep it", true)) return;
   stopRest(); UI.act = {}; UI.flip = {};
-  const subs = {}; SESSIONS[key].ex.forEach(e => { const n = (S.prefs.subs || {})[e.id], id = n && idOf(n); if (id && swaps(e.id).includes(id) && !SESSIONS[key].ex.some(q => q.id === id)) subs[e.id] = id; });   // swaps she keeps
+  const subs = standing(key);   // swaps she keeps
   S.draft = { key, date:day || today(), back:!!day && day < today(), log:{}, subs };
   save(["draft"]); closeSheet(); openPlayer(0);
 }
@@ -1932,17 +1974,9 @@ const ACT = {
   shut(d){ closeSheet(); const was = S.shifts[d.val]; setShift(d.val, Object.assign({}, was === "off" ? { off:true } : was || { cleared:true }, { shut:!gymShut(d.val) })); },
   look(d){ S.prefs.look = d.val; touchPrefs(); save(["prefs"]); applyLook(); render(); },
   unit(d){ S.prefs.unit = d.val; touchPrefs(); save(["prefs"]); render(); },
-  metric(d){ UI.metric = d.val; render(); }, tape(d){ S.prefs.tape = d.val; touchPrefs(); save(["prefs"]); render(); },
+ sets(d){ UI.sets = d.val; render(); },
   gear(){ gearSheet(); },
   geartog(d){ const l = S.prefs.gearOff; S.prefs.gearOff = l.includes(d.val) ? l.filter(x => x !== d.val) : l.concat(d.val); touchPrefs(); save(["prefs"]); const y = $("sheet").scrollTop; gearSheet(); $("sheet").scrollTop = y; const b = document.querySelector(`#sheet [data-val="${d.val}"]`); if (b) b.focus({ preventScroll:true }); },
-  savebody(){
-    const got = MEASURES.map(m => m[0]).filter(k => Number(UI.m[k])); if (!got.length){ toast("Enter a number first"); return; }
-    const i = S.body.findIndex(x => x.date === today()), was = S.body[i], rec = { date:today(), wu:S.prefs.unit, tu:S.prefs.tape, updatedAt:Date.now() };
-    if (was) MEASURES.forEach(([k]) => { if (inNow(was, k)) rec[k] = r1(inNow(was, k)); });
-    got.forEach(k => rec[k] = UI.m[k]);
-    if (i >= 0) S.body[i] = rec; else S.body.push(rec);
-    S.body.sort((a,b) => a.date.localeCompare(b.date)); UI.m = {}; save(["body"]); render(); toast("Saved");
-  },
   export(){ doExport(); }, importopen(){ $("impfile").click(); },
   async signout(){ if (await ask("Sign out?", "Your log stays on this device.", "Sign out", "Cancel") && window.CloudSync) window.CloudSync.signOut(); },
   syncnow(){ window.CloudSync && window.CloudSync.push(); }
@@ -1952,10 +1986,9 @@ function setShift(k, v){
   save(["shifts"]); render();
 }
 function summary(rec, edited){
-  const prev = liveSessions().filter(s => s.key === rec.key && s.id !== rec.id && s.date <= rec.date).pop(), v = volumeKg(rec), u = S.prefs.unit, pr = recordsIn(rec), nk = nextKey();
-  const dv = prev && volumeKg(prev) ? Math.round((v/volumeKg(prev)-1)*100) : null;
-  sheet(`<div class="fini night"><h1>${SESSIONS[rec.key].label + (edited ? " updated" : " done")}.</h1><p class="lead">${pr.length ? plural(pr.length,"new record") : dv !== null && dv > 0 ? "More work than last time" : prev ? "In the book" : "Baseline set"}</p>${pic(SESSIONS[rec.key].ex[0].id)}</div>
-    <div class="tiles"><div><b class="num">${fmtVol(v)}</b><span>${u} lifted</span></div><div><b class="num">${dv === null ? "–" : (dv > 0 ? "+" : dv < 0 ? "−" : "") + Math.abs(dv) + "%"}</b><span>${prev ? "vs " + niceDay(prev.date) : "first " + SESSIONS[rec.key].label}</span></div>
+  const b = beaten(rec), pr = recordsIn(rec), nk = nextKey(), wk = weekStart(rec.date), n = liveSessions().filter(s => weekStart(s.date) === wk).length;
+  sheet(`<div class="fini night"><h1>${SESSIONS[rec.key].label + (edited ? " updated" : " done")}.</h1><p class="lead">${pr.length ? plural(pr.length,"new record") : b.up ? plural(b.up, "lift") + " beat last time" : b.of ? "In the book" : "Baseline set"}</p>${pic(SESSIONS[rec.key].ex[0].id)}</div>
+    <div class="tiles"><div><b class="num">${b.of ? b.up + " of " + b.of : "–"}</b><span>${b.of ? "lifts beat last time" : "first time for these lifts"}</span></div><div><b class="num">${n} of 4</b><span>sessions ${wk === weekStart(today()) ? "this" : "that"} week</span></div>
     <div><b class="num">${countSets(rec)}</b><span>sets</span></div><div><b class="num">${rec.dur ? rec.dur + " min" : "–"}</b><span>first to last set</span></div></div>
     ${pr.length ? `<div class="sec"><h2>Records.</h2><div class="card">${pr.map(r => { const un = unitFor(r.now.id); return `<div class="goal row"><h3 class="grow">${esc(nameOf(r.now.id))}</h3><span class="end tn"><b>${esc(setText(r.now.x, un))}</b><br><span class="sm dim">was ${esc(setText(r.was.x, un))}</span></span></div>`; }).join("")}</div></div>` : ""}
     <p class="dim mt-md mb-md">Next up: ${SESSIONS[nk].label}, ${SESSIONS[nk].sub.toLowerCase()}.</p><button class="btn go" data-act="close">Done</button>`, typeOf(rec.key));
@@ -1980,7 +2013,7 @@ document.addEventListener("keydown", e => {
 document.addEventListener("input", e => {
   const el = e.target, a = el.dataset && el.dataset.inact; if (!a) return;
   const c = el.value.replace(",",".").replace(/[^0-9.]/g,"").replace(/(\..*)\./g,"$1"); if (c !== el.value) el.value = c;
-  if (a === "set"){ setVal(+el.dataset.n, +el.dataset.i, el.dataset.k, c); $("e-log").textContent = logText(slots()[+el.dataset.n], +el.dataset.i); } else if (a === "meas") UI.m[el.dataset.k] = c;
+  if (a === "set"){ setVal(+el.dataset.n, +el.dataset.i, el.dataset.k, c); $("e-log").textContent = logText(slots()[+el.dataset.n], +el.dataset.i); }
 });
 document.addEventListener("focusin", e => { if (e.target.dataset && e.target.dataset.inact) e.target.select(); });
 document.addEventListener("change", e => {
